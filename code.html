@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Birthday eCard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Bubblegum+Sans&family=Poppins:wght@400;500;700&display=swap');
+        
+        :root {
+            --primary: #FF6B6B;
+            --secondary: #4ECDC4;
+            --accent: #FFE66D;
+        }
+        
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: #FFFAF0;
+            overflow-x: hidden;
+        }
+        
+        .heading {
+            font-family: 'Bubblegum Sans', cursive;
+            text-shadow: 3px 3px 0 rgba(0,0,0,0.15);
+            letter-spacing: 1px;
+        }
+        
+        .card-container {
+            perspective: 1000px;
+        }
+        
+        .card {
+            transition: transform 0.6s;
+            transform-style: preserve-3d;
+        }
+        
+        .card.flipped {
+            transform: rotateY(180deg);
+        }
+        
+        .card-front, .card-back {
+            backface-visibility: hidden;
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+        }
+        
+        .card-back {
+            transform: rotateY(180deg);
+        }
+        
+        .confetti {
+            position: absolute;
+            width: 12px;
+            height: 12px;
+            background-color: var(--accent);
+            opacity: 0;
+            animation: spin 1s infinite linear;
+            border-radius: 0 50% 50% 50%;
+            transform: rotate(45deg);
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(405deg); }
+        }
+        
+        .customize-input {
+            transition: all 0.3s;
+        }
+        
+        .customize-input:focus {
+            box-shadow: 0 0 0 3px rgba(78, 205, 196, 0.3);
+        }
+        
+        .balloon {
+            position: absolute;
+            width: 50px;
+            height: 60px;
+            border-radius: 50%;
+            animation: float 4s infinite ease-in-out;
+            filter: drop-shadow(2px 4px 3px rgba(0,0,0,0.2));
+        }
+        
+        .balloon::after {
+            content: '';
+            position: absolute;
+            bottom: -6px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 10px;
+            height: 15px;
+            background-color: inherit;
+            clip-path: polygon(0 0, 100% 0, 80% 100%, 20% 100%);
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            50% { transform: translateY(-20px) rotate(5deg); }
+        }
+        
+        .cake-candle {
+            position: relative;
+            width: 8px;
+            height: 40px;
+            background: linear-gradient(to top, #FF4444, #FF9900);
+            margin: 0 auto;
+            border-radius: 3px;
+        }
+        
+        .cake-candle::after {
+            content: '';
+            position: absolute;
+            top: -5px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 12px;
+            height: 12px;
+            background-color: #FFE66D;
+            border-radius: 50% 50% 20% 20%;
+            box-shadow: 0 0 10px #FF9900;
+        }
+    </style>
+</head>
+<body class="min-h-screen py-8 px-4">
+    <div class="max-w-4xl mx-auto">
+        <h1 class="heading text-4xl md:text-5xl text-center text-pink-600 mb-8">Birthday eCard Maker</h1>
+        
+        <!-- Customization Panel -->
+        <div class="bg-white rounded-xl shadow-lg p-6 mb-8 border-2 border-pink-200">
+            <h2 class="heading text-2xl text-pink-500 mb-4">Customize Your Card</h2>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                <div>
+                    <label class="block text-gray-700 mb-2">Recipient's Name</label>
+                    <input type="text" id="recipient" placeholder="Enter name" 
+                        class="customize-input w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-pink-400">
+                </div>
+                <div>
+                    <label class="block text-gray-700 mb-2">Your Name</label>
+                    <input type="text" id="sender" placeholder="Your name" 
+                        class="customize-input w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-pink-400">
+                </div>
+                <div>
+                    <label class="block text-gray-700 mb-2">Message</label>
+                    <textarea id="message" placeholder="Your birthday message" rows="3"
+                        class="customize-input w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-pink-400">Wishing you a wonderful birthday!</textarea>
+                </div>
+                <div>
+                    <label class="block text-gray-700 mb-2">Theme</label>
+                    <select id="theme" class="customize-input w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-pink-400">
+                        <option value="pink">Pink Party</option>
+                        <option value="blue">Blue Celebration</option>
+                        <option value="gold">Golden Birthday</option>
+                        <option value="rainbow">Rainbow Fest</option>
+                    </select>
+                </div>
+            </div>
+            
+            <button id="previewBtn" class="w-full bg-pink-500 hover:bg-pink-600 text-white py-3 px-6 rounded-lg font-medium transition duration-300">
+                Preview Card
+            </button>
+        </div>
+        
+        <!-- Card Display Area -->
+        <div class="grid place-items-center">
+            <div class="card-container w-full max-w-md h-96">
+                <div class="card relative w-full h-full">
+                    <!-- Front of Card -->
+                    <div class="card-front bg-white rounded-xl shadow-xl overflow-hidden border-4 border-pink-300">
+                        <div class="h-full flex flex-col">
+                            <div class="bg-pink-100 p-4 text-center">
+                                <h2 id="cardFrontHeading" class="heading text-3xl text-pink-600 mb-2">Happy Birthday!</h2>
+                                <p class="text-gray-700" id="cardRecipient">[Recipient's Name]</p>
+                            </div>
+                            
+                            <div class="flex-grow flex items-center justify-center relative">
+                                <img src="https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/dae13b5a-df5d-4264-84ea-df030730176f.png" alt="Colorful birthday cake with candles lit on top on a pink tablecloth" class="max-w-full max-h-48" id="cardImage">
+                                <div class="absolute inset-0 flex items-center justify-center" id="interactiveElements">
+                                    <!-- Will be populated with balloons and confetti -->
+                                </div>
+                            </div>
+                            
+                            <div class="p-4 text-center">
+                                <p class="text-gray-800 mb-2" id="cardMessage">Wishing you a wonderful birthday!</p>
+                                <p class="text-sm text-gray-600">From: <span id="cardSender">[Your Name]</span></p>
+                            </div>
+                        </div>
+                        
+                        <!-- Floating balloons -->
+                        <div class="balloon" style="background-color: #FF6B6B; top: 20%; left: 15%;"></div>
+                        <div class="balloon" style="background-color: #4ECDC4; top: 25%; right: 20%; animation-delay: 0.5s;"></div>
+                        <div class="balloon" style="background-color: #FFE66D; bottom: 30%; left: 25%; animation-delay: 1s;"></div>
+                    </div>
+                    
+                    <!-- Back of Card - Cake -->
+                    <div class="card-back bg-white rounded-xl shadow-xl overflow-hidden border-4 border-blue-300 p-6">
+                        <div class="h-full flex flex-col items-center justify-center relative">
+                            <h3 class="heading text-2xl text-blue-600 mb-6">Make a Wish!</h3>
+                            
+                            <div class="cake relative mb-8">
+                                <div class="w-40 h-24 bg-pink-200 rounded-t-full relative">
+                                    <div class="absolute w-full h-8 bg-pink-300 bottom-0 rounded-t-full"></div>
+                                    <div class="cake-candle"></div>
+                                    <div class="absolute -bottom-2 left-0 right-0 h-8 bg-pink-400 rounded-full"></div>
+                                </div>
+                                <div class="w-48 h-16 bg-pink-100 rounded-lg mx-auto -mt-2"></div>
+                            </div>
+                            
+                            <button id="blowBtn" class="bg-blue-500 hover:bg-blue-600 text-white py-2 px-8 rounded-lg font-medium transition duration-300">
+                                Blow Out Candle
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Music Player -->
+        <div class="mt-6 flex justify-center">
+            <audio id="birthdayMusic" loop>
+                <source src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3" type="audio/mpeg">
+            </audio>
+            <button id="musicBtn" class="bg-purple-500 hover:bg-purple-600 text-white py-2 px-6 rounded-lg font-medium transition duration-300 flex items-center gap-2">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                    <path d="M18 3a1 1 0 00-1.447-.894L8.763 6H5a3 3 0 000 6h.28l1.771 5.316A1 1 0 008 18h1a1 1 0 001-1v-4.382l6.553 3.276A1 1 0 0018 15V3z" />
+                </svg>
+                Play Music
+            </button>
+        </div>
+
+        <!-- Card Controls -->
+        <div class="mt-4 flex justify-center gap-4">
+            <button id="flipBtn" class="bg-gray-200 hover:bg-gray-300 text-gray-800 py-2 px-6 rounded-lg font-medium transition duration-300">
+                Flip Card
+            </button>
+            <button id="celebrateBtn" class="bg-yellow-400 hover:bg-yellow-500 text-gray-800 py-2 px-6 rounded-lg font-medium transition duration-300">
+                Celebrate!
+            </button>
+            <button id="shareBtn" class="bg-green-500 hover:bg-green-600 text-white py-2 px-6 rounded-lg font-medium transition duration-300">
+                Share Card
+            </button>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // DOM Elements
+            const card = document.querySelector('.card');
+            const flipBtn = document.getElementById('flipBtn');
+            const celebrateBtn = document.getElementById('celebrateBtn');
+            const previewBtn = document.getElementById('previewBtn');
+            const blowBtn = document.getElementById('blowBtn');
+            const shareBtn = document.getElementById('shareBtn');
+            const interactiveElements = document.getElementById('interactiveElements');
+            
+            // Preview elements
+            const cardRecipient = document.getElementById('cardRecipient');
+            const cardSender = document.getElementById('cardSender');
+            const cardMessage = document.getElementById('cardMessage');
+            const cardImage = document.getElementById('cardImage');
+            const cardFrontHeading = document.getElementById('cardFrontHeading');
+            
+            // Form inputs
+            const recipientInput = document.getElementById('recipient');
+            const senderInput = document.getElementById('sender');
+            const messageInput = document.getElementById('message');
+            const themeInput = document.getElementById('theme');
+            
+            // Flip card
+            flipBtn.addEventListener('click', function() {
+                card.classList.toggle('flipped');
+            });
+            
+            // Blow out candle
+            blowBtn.addEventListener('click', function() {
+                const candle = document.querySelector('.cake-candle');
+                if (candle) {
+                    candle.style.background = 'linear-gradient(to top, #888, #AAA)';
+                    candle.querySelector('::after').style.display = 'none';
+                    createConfetti(20, blowBtn);
+                    
+                    setTimeout(() => {
+                        alert('Your wish will come true!');
+                    }, 1000);
+                }
+            });
+            
+            // Preview card with customizations
+            previewBtn.addEventListener('click', function() {
+                cardRecipient.textContent = recipientInput.value || '[Recipient's Name]';
+                cardSender.textContent = senderInput.value || '[Your Name]';
+                cardMessage.textContent = messageInput.value || 'Wishing you a wonderful birthday!';
+                
+                // Update theme
+                updateTheme(themeInput.value);
+            });
+            
+            // Music toggle
+            const musicBtn = document.getElementById('musicBtn');
+            const birthdayMusic = document.getElementById('birthdayMusic');
+            musicBtn.addEventListener('click', function() {
+                if(birthdayMusic.paused) {
+                    birthdayMusic.play();
+                    musicBtn.innerHTML = musicBtn.innerHTML.replace('Play', 'Pause');
+                } else {
+                    birthdayMusic.pause();
+                    musicBtn.innerHTML = musicBtn.innerHTML.replace('Pause', 'Play');
+                }
+            });
+
+            // Celebrate button - create enhanced effects
+            celebrateBtn.addEventListener('click', function() {
+                createConfetti(150);
+                birthdayMusic.play();
+                musicBtn.innerHTML = musicBtn.innerHTML.replace('Play', 'Pause');
+                
+                // Animate balloons
+                gsap.to('.balloon', {
+                    y: -100,
+                    opacity: 0,
+                    duration: 2,
+                    ease: 'power1.out'
+                });
+                
+                // Celebrate message animation
+                gsap.fromTo(cardFrontHeading, 
+                    { scale: 1 },
+                    { scale: 1.2, color: '#FF9900', duration: 0.5, yoyo: true, repeat: 1 }
+                );
+            });
+            
+            // Share button
+            shareBtn.addEventListener('click', function() {
+                if (navigator.share) {
+                    navigator.share({
+                        title: 'Birthday eCard',
+                        text: `Check out this birthday eCard for ${recipientInput.value || 'someone special'}`,
+                        url: window.location.href
+                    }).catch(err => {
+                        alert('Thanks for sharing!');
+                    });
+                } else {
+                    alert('Your browser doesn't support sharing directly. You can copy the link to share.');
+                }
+            });
+            
+            // Create confetti effect
+            function createConfetti(count, fromElement = document.body) {
+                const colors = ['#FF6B6B', '#4ECDC4', '#FFE66D', '#C792EA', '#7FDBCA'];
+                const rect = fromElement.getBoundingClientRect();
+                const originX = rect.left + rect.width / 2;
+                const originY = rect.top + rect.height / 2;
+                
+                for (let i = 0; i < count; i++) {
+                    const confetti = document.createElement('div');
+                    confetti.className = 'confetti';
+                    confetti.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                    confetti.style.left = `${originX}px`;
+                    confetti.style.top = `${originY}px`;
+                    
+                    document.body.appendChild(confetti);
+                    
+                    const angle = Math.random() * Math.PI * 2;
+                    const velocity = 5 + Math.random() * 5;
+                    const rotation = Math.random() * 360;
+                    const size = 5 + Math.random() * 10;
+                    
+                    confetti.style.width = `${size}px`;
+                    confetti.style.height = `${size}px`;
+                    
+                    gsap.to(confetti, {
+                        x: `+=${Math.cos(angle) * velocity * 50}`,
+                        y: `+=${Math.sin(angle) * velocity * 50 + 100}`,
+                        rotation: rotation,
+                        opacity: 1,
+                        duration: 2 + Math.random() * 3,
+                        ease: 'power1.out',
+                        onComplete: () => {
+                            confetti.remove();
+                        }
+                    });
+                }
+            }
+            
+            // Update theme based on selection
+            function updateTheme(theme) {
+                const frontCard = document.querySelector('.card-front');
+                
+                switch(theme) {
+                    case 'pink':
+                        frontCard.classList.remove('border-blue-300', 'border-yellow-300', 'border-purple-300');
+                        frontCard.classList.add('border-pink-300');
+                        cardImage.src = "https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/d22e3ba4-b266-49ca-9a85-4dc31373dfed.png";
+                        cardFrontHeading.classList.remove('text-blue-600', 'text-yellow-600', 'text-purple-600');
+                        cardFrontHeading.classList.add('text-pink-600');
+                        break;
+                    case 'blue':
+                        frontCard.classList.remove('border-pink-300', 'border-yellow-300', 'border-purple-300');
+                        frontCard.classList.add('border-blue-300');
+                        cardImage.src = "https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/c6dd51b1-4793-45ba-af29-38324824aa7b.png";
+                        cardFrontHeading.classList.remove('text-pink-600', 'text-yellow-600', 'text-purple-600');
+                        cardFrontHeading.classList.add('text-blue-600');
+                        break;
+                    case 'gold':
+                        frontCard.classList.remove('border-pink-300', 'border-blue-300', 'border-purple-300');
+                        frontCard.classList.add('border-yellow-300');
+                        cardImage.src = "https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/281a48b2-2e5d-4a3c-bda2-cf1c0ec98bc6.png";
+                        cardFrontHeading.classList.remove('text-pink-600', 'text-blue-600', 'text-purple-600');
+                        cardFrontHeading.classList.add('text-yellow-600');
+                        break;
+                    case 'rainbow':
+                        frontCard.classList.remove('border-pink-300', 'border-blue-300', 'border-yellow-300');
+                        frontCard.classList.add('border-purple-300');
+                        cardImage.src = "https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/442baf5b-d286-4135-8db3-5efa5e37f8a6.png";
+                        cardFrontHeading.classList.remove('text-pink-600', 'text-blue-600', 'text-yellow-600');
+                        cardFrontHeading.classList.add('text-purple-600');
+                        break;
+                }
+            }
+            
+            // Initialize with default theme
+            updateTheme(themeInput.value);
+            
+            // Add three balloons initially
+            for (let i = 0; i < 3; i++) {
+                addBalloon();
+            }
+            
+            // Function to add animated balloons
+            function addBalloon() {
+                const colors = ['#FF6B6B', '#4ECDC4', '#FFE66D', '#C792EA', '#7FDBCA'];
+                const balloon = document.createElement('div');
+                balloon.className = 'balloon';
+                balloon.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                balloon.style.left = `${10 + Math.random() * 80}%`;
+                balloon.style.top = `${40 + Math.random() * 40}%`;
+                balloon.style.animationDelay = `${Math.random() * 2}s`;
+                
+                interactiveElements.appendChild(balloon);
+            }
+        });
+    </script>
+</body>
+</html>
+
